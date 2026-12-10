@@ -596,6 +596,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         title = "CarWithin"
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .systemGroupedBackground
+        // 快捷指令：启动 / 停止投屏。App 被带到前台后由这里接手，
+        // 状态不匹配时直接忽略，避免重复启动或重复停止。
+        NotificationCenter.default.addObserver(forName: .carwithinStartProjection, object: nil, queue: .main) { [weak self] _ in
+            guard let self, !self.running, !self.waitingForNetwork else { return }
+            self.log(CWL("快捷指令：启动投屏"))
+            self.toggleReceiver()
+        }
+        NotificationCenter.default.addObserver(forName: .carwithinStopProjection, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.running || self.waitingForNetwork else { return }
+            self.log(CWL("快捷指令：停止投屏"))
+            self.toggleReceiver()
+        }
         navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "gearshape.fill"), style: .plain, target: self, action: #selector(toggleSettings))
         navigationItem.rightBarButtonItem?.accessibilityLabel = CWL("设置")
         locationManager.delegate = self
@@ -761,8 +773,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         zeehoCard.addArrangedSubview(zeehoSettings)
         stack.addArrangedSubview(zeehoCard)
 
-        configureConnectionCard(cfmotoCard, title: CWL("仪表连接"), symbol: "scooter", color: .systemBlue,
-            instructions: CWL("让 iPhone 加入仪表 Wi-Fi，在仪表上打开投屏页面后启动 CarPlay。春风、极核、五羊本田 / 新大洲本田共用同一套 PXC 协议（TCP 10920/10921/10922 + 10930 探测），由仪表回连后再逐帧拉取画面。"), status: cfmotoCardStatus)
+        configureConnectionCard(cfmotoCard, title: CWL("仪表连接"), symbol: "honda-logo", color: .systemBlue,
+            instructions: CWL("让 iPhone 加入仪表 Wi-Fi，在仪表上打开投屏页后点启动。没出画面时：在仪表上重新进一次投屏页，再点启动。"), status: cfmotoCardStatus)
         let cfmotoSettings = UIButton(type: .system)
         cfmotoSettings.configuration = .tinted()
         cfmotoSettings.configuration?.title = CWL("连接设置")
@@ -1356,10 +1368,18 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private func configureConnectionCard(_ card: UIStackView, title: String, symbol: String, color: UIColor,
                                          instructions: String, status: UILabel) -> UILabel {
         configureOutputCard(card)
-        let icon = UIImageView(image: UIImage(systemName: symbol))
-        icon.tintColor = color
+        // symbol 既可以是 SF Symbol 名，也可以是 Support/ 下的 PNG 文件名。
+        // 后者用于品牌标（如 honda-logo），前者是系统图标。
+        let customImage = Bundle.main.url(forResource: symbol, withExtension: "png")
+            .flatMap { try? Data(contentsOf: ) }
+            .flatMap { UIImage(data: ) }
+        let icon = UIImageView(image: customImage ?? UIImage(systemName: symbol))
+        // 自定义图片带自己的配色，不能再 tint，否则会被染成单色。
+        if customImage == nil { icon.tintColor = color }
         icon.contentMode = .scaleAspectFit
-        icon.widthAnchor.constraint(equalToConstant: 22).isActive = true
+        let side: CGFloat = customImage == nil ? 22 : 26
+        icon.widthAnchor.constraint(equalToConstant: side).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: side).isActive = true
         let titleLabel = UILabel()
         titleLabel.text = title
         titleLabel.font = .preferredFont(forTextStyle: .headline)
