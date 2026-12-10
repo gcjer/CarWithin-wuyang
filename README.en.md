@@ -4,7 +4,7 @@
 >
 > - Author: **gcjer** ｜ Douyin: **贝贝南瓜狗**
 > - Bundle ID: `com.gcjer.CarWithinWuyang`
-> - Version: **1.0.13 (build 28)**
+> - Version: **1.2.0 (build 49)**
 > - Upstream: https://github.com/xmz28/CarWithin
 
 [English](README.en.md) · **简体中文**
@@ -48,6 +48,50 @@ Other PXC / EasyConn dashboards generally work too — the size is read from the
 - The app pushes H.264 frames as the dashboard requests them
 
 **Size learning**: after the first successful connection the app remembers that dashboard's resolution (per HUID), so later launches need no scaling.
+
+### Seamless connect
+
+The app connects by itself — no need to tap start:
+
+- While in the foreground and not projecting, it probes the dashboard gateway on `10930` every 3 seconds
+- On `0x70000011 {"status":true}` it starts projection automatically
+- Foreground only (not a background wake-up); join the dashboard Wi-Fi first
+- After you tap Stop, that address is not auto-started again until you toggle the switch
+
+Location: Settings → Diagnostics → Dashboard auto-start (on by default)
+
+### Shortcuts
+
+Search `CarWithin` in the Shortcuts app:
+
+| Action | Effect |
+|---|---|
+| **Start projection** | Opens the app and starts casting |
+| **Stop projection** | Stops the current session |
+
+Works with Siri, the Home Screen, or automations such as joining a Wi-Fi network.
+
+> The action brings the app to the foreground first: CarPlay receiving needs the app process to hold the accessory endpoint.
+
+### Placement
+
+The dashboard centers a frame smaller than its canvas, producing black bars on both sides and covering the status bar. This setting changes where the picture lands:
+
+`
+Settings → Display → Dashboard size → Placement
+  Top (default)  pinned to the top, spare height kept at the bottom
+  Center         split evenly
+  Bottom         pinned to the bottom
+`
+
+`480×600` + Top leaves 38 px at the bottom, exactly where the speed bar sits.
+
+### Custom size
+
+- Separators: `x`, `×`, `Ｘ`, `*`, `＊`, `,`, `，`
+- Range 64–4096, each dimension rounded down to even (H.264 requirement)
+- Custom overrides presets and is remembered across restarts
+- Restart the session (Stop → Start) for a size change to apply
 
 ### Touch
 
