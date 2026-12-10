@@ -1370,9 +1370,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         configureOutputCard(card)
         // symbol 既可以是 SF Symbol 名，也可以是 Support/ 下的 PNG 文件名。
         // 后者用于品牌标（如 honda-logo），前者是系统图标。
-        let customImage = Bundle.main.url(forResource: symbol, withExtension: "png")
-            .flatMap { try? Data(contentsOf: ) }
-            .flatMap { UIImage(data: ) }
+        var customImage: UIImage?
+        if let logoURL = Bundle.main.url(forResource: symbol, withExtension: "png"),
+           let logoData = try? Data(contentsOf: logoURL) {
+            customImage = UIImage(data: logoData)
+        }
         let icon = UIImageView(image: customImage ?? UIImage(systemName: symbol))
         // 自定义图片带自己的配色，不能再 tint，否则会被染成单色。
         if customImage == nil { icon.tintColor = color }
